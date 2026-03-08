@@ -57,13 +57,12 @@ export default function CompareMode({ drinks, region }) {
 
       {unitsA > 0 && unitsB > 0 && (
         <>
-          <ComparisonStatement drinkA={drinkA} drinkB={drinkB} unitsA={unitsA} unitsB={unitsB} ratio={ratio} sameUnits={sameUnits} unitLabel={region.unitLabel} />
-          <VisualComparison drinkA={drinkA} drinkB={drinkB} unitsA={unitsA} unitsB={unitsB} ratio={ratio} sameUnits={sameUnits} unitLabel={region.unitLabel} />
-          <TimeContext
+          <ComparisonSummary
             drinkA={drinkA} unitsA={unitsA} durationA={durationA} onDurationAChange={setDurationA}
             drinkB={drinkB} unitsB={unitsB} durationB={durationB} onDurationBChange={setDurationB}
-            ratio={ratio} sameUnits={sameUnits}
+            ratio={ratio} sameUnits={sameUnits} unitLabel={region.unitLabel}
           />
+          <VisualComparison drinkA={drinkA} drinkB={drinkB} unitsA={unitsA} unitsB={unitsB} ratio={ratio} sameUnits={sameUnits} unitLabel={region.unitLabel} />
           <WeeklyLimitComparison drinkA={drinkA} drinkB={drinkB} unitsA={unitsA} unitsB={unitsB} region={region} />
         </>
       )}
@@ -71,139 +70,104 @@ export default function CompareMode({ drinks, region }) {
   );
 }
 
-/* ── Time Context ─────────────────────────────────────────── */
-function TimeContext({ drinkA, unitsA, durationA, onDurationAChange, drinkB, unitsB, durationB, onDurationBChange, ratio, sameUnits }) {
-  // Units per hour for a single drink of each
-  const rateA = durationA > 0 ? (unitsA / durationA) * 60 : 0;
-  const rateB = durationB > 0 ? (unitsB / durationB) * 60 : 0;
-
-  // For equivalent comparison: how long would it take to drink `ratio` of drink B?
-  const equivalentDurationB = ratio * durationB; // mins to drink ratio × B
-  const equivalentRateB = equivalentDurationB > 0 ? (unitsA / equivalentDurationB) * 60 : 0;
-
-  const fasterDrink = rateA > equivalentRateB ? drinkA : drinkB;
-  const slowerDrink = rateA > equivalentRateB ? drinkB : drinkA;
-  const speedRatio = equivalentRateB > 0
-    ? Math.max(rateA, equivalentRateB) / Math.min(rateA, equivalentRateB)
-    : 0;
-
-  const vsBodyA = rateA / BODY_CLEARANCE_PH;
-  const vsBodyB = rateB / BODY_CLEARANCE_PH;
+/* ── Compact drink card ───────────────────────────────────── */
+function DrinkCard({ label, drink, drinks, abv, vol, units, unitLabel, onSelect, onAbvChange, onVolChange, accent, textAccent, bgAccent }) {
+  const isCustom = abv !== drink.abv || vol !== drink.volume;
 
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <span className="text-lg">⏱</span>
-        <h3 className="text-slate-400 text-xs font-semibold uppercase tracking-widest">Time Context</h3>
+    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-3 space-y-3">
+      <div className={`inline-flex items-center gap-1.5 bg-gradient-to-r ${accent} rounded-full px-2.5 py-0.5`}>
+        <span className="text-white text-xs font-bold">{label}</span>
       </div>
 
-      {/* Two drink rate cards */}
-      <div className="grid grid-cols-2 gap-3">
-        <RateCard
-          drink={drinkA}
-          units={unitsA}
-          duration={durationA}
-          rate={rateA}
-          vsBody={vsBodyA}
-          onChange={onDurationAChange}
-          textAccent="text-pink-500"
-          bgAccent="bg-pink-50 border-pink-200"
-        />
-        <RateCard
-          drink={drinkB}
-          units={unitsB}
-          duration={durationB}
-          rate={rateB}
-          vsBody={vsBodyB}
-          onChange={onDurationBChange}
-          textAccent="text-purple-500"
-          bgAccent="bg-purple-50 border-purple-200"
-        />
+      <div className="relative">
+        <select
+          value={drink.id}
+          onChange={(e) => onSelect(e.target.value)}
+          className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 text-xs appearance-none focus:outline-none focus:border-pink-400 cursor-pointer pr-7"
+        >
+          {drinks.map((d) => (
+            <option key={d.id} value={d.id}>{d.emoji} {d.name}</option>
+          ))}
+        </select>
+        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs">▾</div>
       </div>
 
-      {/* Body clearance note */}
-      <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm text-slate-500 text-center">
-        The body clears roughly{' '}
-        <strong className="text-slate-700">1 unit per hour</strong> on average —
-        this varies by body weight, food, and metabolism.
-      </div>
-
-      {/* Equivalent-amount insight */}
-      {!sameUnits && ratio > 0.1 && speedRatio > 1.1 && (
-        <div className="bg-cyan-50 border border-cyan-200 rounded-xl p-4 space-y-2">
-          <p className="text-cyan-800 text-sm font-semibold">
-            💡 Same total alcohol, very different pace
-          </p>
-          <p className="text-cyan-700 text-sm leading-relaxed">
-            Drinking 1 {drinkA.emoji} <strong>{drinkA.name}</strong> ({fmtDuration(durationA)}) delivers
-            alcohol into the bloodstream{' '}
-            <strong className="text-cyan-900">{speedRatio.toFixed(1)}× faster</strong> than
-            drinking the equivalent amount as {ratio.toFixed(1)} {drinkB.emoji} <strong>{drinkB.name}s</strong>{' '}
-            would ({fmtDuration(Math.round(equivalentDurationB))}).
-          </p>
-          <p className="text-cyan-600 text-xs">
-            {fmtDuration(durationA)} vs {fmtDuration(Math.round(equivalentDurationB))} for the same total alcohol.
-          </p>
+      <div className={`flex items-center justify-between rounded-xl px-3 py-2 border ${bgAccent}`}>
+        <span className="text-3xl leading-none">{drink.emoji}</span>
+        <div className="text-right">
+          <div className={`text-xl font-black ${textAccent}`}>{units.toFixed(2)}</div>
+          <div className="text-slate-400 text-xs">{unitLabel}</div>
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <MiniSlider label="ABV" value={abv} min={0.5} max={75} step={0.1} unit="%" onChange={onAbvChange} />
+        <MiniSlider label="Vol" value={vol} min={25} max={1500} step={5} unit="ml" onChange={onVolChange} />
+      </div>
+
+      {isCustom && (
+        <button
+          onClick={() => { onAbvChange(drink.abv); onVolChange(drink.volume); }}
+          className="w-full text-xs text-slate-400 hover:text-slate-600 transition-colors"
+        >
+          ↺ reset to default
+        </button>
       )}
     </div>
   );
 }
 
-function RateCard({ drink, units, duration, rate, vsBody, onChange, textAccent, bgAccent }) {
-  const overBody = vsBody > 1;
-
+function MiniSlider({ label, value, min, max, step, unit, onChange }) {
   return (
-    <div className={`rounded-xl border p-3 space-y-3 ${bgAccent}`}>
-      <div className="flex items-center gap-2">
-        <span className="text-2xl leading-none">{drink.emoji}</span>
-        <span className={`text-xs font-semibold ${textAccent} leading-tight`}>{drink.name}</span>
+    <div className="flex items-center gap-1.5">
+      <span className="text-slate-400 text-xs w-6 flex-shrink-0">{label}</span>
+      <div className="relative flex-1">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full"
+          style={{ height: '4px' }}
+        />
+        <div
+          className="absolute top-1/2 left-0 h-[4px] -translate-y-1/2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 pointer-events-none"
+          style={{ width: `${((value - min) / (max - min)) * 100}%` }}
+        />
       </div>
-
-      {/* Duration slider */}
-      <div className="space-y-1">
-        <div className="flex justify-between items-center">
-          <span className="text-slate-400 text-xs">Drinking time</span>
-          <span className="text-slate-600 text-xs font-semibold">{fmtDuration(duration)}</span>
-        </div>
-        <div className="relative">
-          <input
-            type="range"
-            min={5}
-            max={300}
-            step={5}
-            value={duration}
-            onChange={(e) => onChange(parseInt(e.target.value))}
-            className="w-full"
-          />
-          <div
-            className="absolute top-1/2 left-0 h-[6px] -translate-y-1/2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 pointer-events-none"
-            style={{ width: `${((duration - 5) / (300 - 5)) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Rate stat */}
-      <div className="space-y-1">
-        <div className={`text-center rounded-lg py-1.5 px-2 ${overBody ? 'bg-orange-100 border border-orange-200' : 'bg-white border border-slate-200'}`}>
-          <div className={`text-lg font-black ${overBody ? 'text-orange-500' : textAccent}`}>
-            {rate.toFixed(1)}
-          </div>
-          <div className="text-slate-400 text-xs">units/hour</div>
-        </div>
-        <p className="text-center text-xs text-slate-400">
-          {vsBody.toFixed(1)}× body's clearance rate
-        </p>
+      <div className="flex items-center gap-0.5 flex-shrink-0">
+        <input
+          type="number"
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-10 bg-slate-100 border border-slate-200 rounded px-1 py-0.5 text-xs text-center text-slate-700 font-mono focus:outline-none focus:ring-1 focus:ring-pink-300"
+        />
+        <span className="text-slate-400 text-xs w-5">{unit}</span>
       </div>
     </div>
   );
 }
 
-/* ── Comparison statement ─────────────────────────────────── */
-function ComparisonStatement({ drinkA, drinkB, unitsA, unitsB, ratio, sameUnits, unitLabel }) {
-  const displayRatio = parseFloat(ratio.toFixed(2));
+/* ── Comparison Summary (equivalency + time context merged) ── */
+function ComparisonSummary({ drinkA, unitsA, durationA, onDurationAChange, drinkB, unitsB, durationB, onDurationBChange, ratio, sameUnits, unitLabel }) {
   const displayRatioRounded = parseFloat(ratio.toFixed(1));
   const plural = displayRatioRounded !== 1;
+
+  // Rate for 1 of drink A
+  const rateA = durationA > 0 ? (unitsA / durationA) * 60 : 0;
+  // Rate for the equivalent amount of drink B (ratio × one drink B duration)
+  const totalDurationB = ratio * durationB;
+  const rateEquivB = totalDurationB > 0 ? (unitsA / totalDurationB) * 60 : 0;
+
+  const speedRatio = rateEquivB > 0 ? rateA / rateEquivB : 0;
+  const aIsFaster = speedRatio >= 1;
+  const fasterMultiple = aIsFaster ? speedRatio : 1 / speedRatio;
 
   if (sameUnits) {
     return (
@@ -216,23 +180,137 @@ function ComparisonStatement({ drinkA, drinkB, unitsA, unitsB, ratio, sameUnits,
   }
 
   return (
-    <div className="bg-gradient-to-br from-pink-50 via-purple-50 to-white border border-pink-200 rounded-2xl p-5 space-y-3 shadow-sm">
-      <p className="text-slate-400 text-xs uppercase tracking-widest font-semibold">So here's the thing…</p>
-      <p className="text-xl sm:text-2xl font-black text-slate-800 leading-snug">
-        1 {drinkA.emoji} {drinkA.name}{' '}
-        <span className="text-slate-300">=</span>{' '}
-        <span className="text-pink-500">{displayRatioRounded}</span>{' '}
-        {drinkB.emoji} {drinkB.name}{plural ? 's' : ''}
-      </p>
-      <p className="text-slate-400 text-sm font-mono">
-        {unitsA.toFixed(2)} {unitLabel} ÷ {unitsB.toFixed(2)} {unitLabel} = {displayRatio}×
-      </p>
-      {ratio >= 5 && (
-        <div className="flex items-center gap-2 bg-cyan-50 border border-cyan-200 rounded-xl px-3 py-2">
-          <span className="text-xl">😲</span>
-          <span className="text-cyan-700 text-sm font-medium">Wait, really? That's a big difference.</span>
+    <div className="bg-gradient-to-br from-pink-50 via-purple-50 to-white border border-pink-200 rounded-2xl p-5 space-y-4 shadow-sm">
+
+      {/* Equivalency headline */}
+      <div className="space-y-2">
+        <p className="text-slate-400 text-xs uppercase tracking-widest font-semibold">So here's the thing…</p>
+        <p className="text-xl sm:text-2xl font-black text-slate-800 leading-snug">
+          1 {drinkA.emoji} {drinkA.name}{' '}
+          <span className="text-slate-300">=</span>{' '}
+          <span className="text-pink-500">{displayRatioRounded}</span>{' '}
+          {drinkB.emoji} {drinkB.name}{plural ? 's' : ''}
+        </p>
+        <p className="text-slate-400 text-sm font-mono">
+          {unitsA.toFixed(2)} {unitLabel} ÷ {unitsB.toFixed(2)} {unitLabel} = {ratio.toFixed(2)}×
+        </p>
+      </div>
+
+      {/* Divider */}
+      <div className="border-t border-pink-100" />
+
+      {/* Time comparison */}
+      <div className="space-y-3">
+        <p className="text-slate-500 text-xs font-semibold uppercase tracking-widest">⏱ But how long does each take?</p>
+
+        <div className="grid grid-cols-2 gap-3">
+          {/* Drink A — 1 drink */}
+          <TimeCol
+            heading="1 drink"
+            drink={drinkA}
+            duration={durationA}
+            rate={rateA}
+            onChange={onDurationAChange}
+            textAccent="text-pink-500"
+            border="border-pink-200"
+          />
+          {/* Drink B — equivalent amount */}
+          <TimeCol
+            heading={`${displayRatioRounded} drink${plural ? 's' : ''}`}
+            drink={drinkB}
+            duration={durationB}
+            totalDuration={totalDurationB}
+            rate={rateEquivB}
+            onChange={onDurationBChange}
+            textAccent="text-purple-500"
+            border="border-purple-200"
+            isEquivalent
+          />
         </div>
-      )}
+
+        {/* Body clearance note */}
+        <p className="text-slate-400 text-xs text-center">
+          Body clears ~<strong className="text-slate-600">1 unit/hr</strong> on average · varies by individual
+        </p>
+
+        {/* Key insight */}
+        {fasterMultiple > 1.1 && (
+          <div className="bg-cyan-50 border border-cyan-200 rounded-xl px-4 py-3 flex items-start gap-2">
+            <span className="text-base mt-0.5">💡</span>
+            <p className="text-cyan-700 text-sm leading-snug">
+              Same total alcohol —{' '}
+              <strong className="text-cyan-900">
+                {aIsFaster ? `1 ${drinkA.name}` : `${displayRatioRounded} ${drinkB.name}${plural ? 's' : ''}`}
+              </strong>{' '}
+              delivers it{' '}
+              <strong className="text-cyan-900">{fasterMultiple.toFixed(1)}× faster</strong>{' '}
+              into the bloodstream than the equivalent in{' '}
+              <strong className="text-cyan-900">
+                {aIsFaster ? `${drinkB.name}s` : drinkA.name}
+              </strong>.
+            </p>
+          </div>
+        )}
+
+        {ratio >= 5 && (
+          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+            <span className="text-lg">😲</span>
+            <span className="text-amber-700 text-sm font-medium">Wait, really? That's a lot of cans.</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TimeCol({ heading, drink, duration, totalDuration, rate, onChange, textAccent, border, isEquivalent }) {
+  const vsBody = rate / BODY_CLEARANCE_PH;
+  const overBody = vsBody > 1;
+  const displayTime = isEquivalent ? Math.round(totalDuration) : duration;
+
+  return (
+    <div className={`bg-white rounded-xl border ${border} p-3 space-y-2.5`}>
+      <div>
+        <div className="text-slate-400 text-xs">{heading}</div>
+        <div className={`text-xs font-semibold ${textAccent}`}>{drink.emoji} {drink.name}</div>
+      </div>
+
+      {/* Total time */}
+      <div>
+        <div className="text-slate-400 text-xs mb-0.5">
+          {isEquivalent ? 'Total time' : 'Drinking time'}
+        </div>
+        <div className="text-slate-800 font-bold text-sm">~{fmtDuration(displayTime)}</div>
+        {isEquivalent && (
+          <div className="text-slate-400 text-xs">{fmtDuration(duration)} each</div>
+        )}
+      </div>
+
+      {/* Duration slider */}
+      <div className="space-y-1">
+        <div className="text-slate-400 text-xs">
+          {isEquivalent ? 'Adjust per-drink time' : 'Adjust time'}
+        </div>
+        <div className="relative">
+          <input
+            type="range" min={5} max={300} step={5} value={duration}
+            onChange={(e) => onChange(parseInt(e.target.value))}
+            className="w-full" style={{ height: '4px' }}
+          />
+          <div
+            className="absolute top-1/2 left-0 h-[4px] -translate-y-1/2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 pointer-events-none"
+            style={{ width: `${((duration - 5) / (300 - 5)) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Rate */}
+      <div className={`rounded-lg px-2 py-1.5 text-center ${overBody ? 'bg-orange-50 border border-orange-200' : 'bg-slate-50 border border-slate-100'}`}>
+        <div className={`text-base font-black ${overBody ? 'text-orange-500' : textAccent}`}>
+          {rate.toFixed(1)}<span className="text-xs font-normal text-slate-400 ml-0.5">units/hr</span>
+        </div>
+        <div className="text-slate-400 text-xs">{vsBody.toFixed(1)}× body's rate</div>
+      </div>
     </div>
   );
 }
