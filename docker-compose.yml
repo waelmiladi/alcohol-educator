@@ -1,0 +1,7 @@
+services:
+  alcohol-educator:
+    build: .
+    container_name: alcohol-educator
+    ports:
+      - "3100:80"       # Change 3100 if that port is already in use on Unraid
+    restart: unless-stopped
