@@ -19,8 +19,8 @@ export default function DrinkPicker({ drinks, selected, onSelect }) {
             onClick={() => setActiveCategory(cat)}
             className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
               activeCategory === cat
-                ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-lg shadow-purple-500/30'
-                : 'bg-white/10 text-white/60 hover:text-white hover:bg-white/15'
+                ? 'bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-md shadow-purple-200'
+                : 'bg-white text-slate-500 hover:text-slate-800 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             {cat}
@@ -38,20 +38,22 @@ export default function DrinkPicker({ drinks, selected, onSelect }) {
               onClick={() => onSelect(drink)}
               className={`relative flex flex-col items-center gap-1 p-3 rounded-xl border transition-all duration-200 text-left ${
                 isSelected
-                  ? 'border-pink-500 bg-pink-500/15 shadow-lg shadow-pink-500/20'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/25'
+                  ? 'border-pink-400 bg-pink-50 shadow-md shadow-pink-100'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 shadow-sm'
               }`}
             >
               {isSelected && (
-                <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-pink-500 rounded-full flex items-center justify-center shadow-lg">
+                <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-gradient-to-br from-pink-500 to-purple-600 rounded-full flex items-center justify-center shadow-md">
                   <span className="text-white text-xs font-bold">✓</span>
                 </div>
               )}
               <span className="text-2xl leading-none">{drink.emoji}</span>
-              <span className="text-white/80 text-xs text-center leading-tight line-clamp-2">
+              <span className={`text-xs text-center leading-tight line-clamp-2 ${isSelected ? 'text-pink-700 font-medium' : 'text-slate-600'}`}>
                 {drink.name}
               </span>
-              <span className="text-white/40 text-xs">{drink.abv}%</span>
+              <span className={`text-xs ${isSelected ? 'text-pink-400' : 'text-slate-400'}`}>
+                {drink.abv}%
+              </span>
             </button>
           );
         })}

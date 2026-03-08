@@ -1,9 +1,9 @@
+const NHS_LIMIT = 14;
+
 export default function WeeklyMeter({ units, drinkName, region, compact = false }) {
   const isIE = region.id === 'ie';
-
-  // For the bar we use the lower limit as the 100% reference
-  const referenceLimit = region.weeklyLimit; // 14 (UK) | 11 (IE women)
-  const upperLimit = region.weeklyLimitMale;  // 14 (UK) | 17 (IE men)
+  const referenceLimit = region.weeklyLimit;
+  const upperLimit = region.weeklyLimitMale;
 
   const pct = Math.min((units / referenceLimit) * 100, 100);
   const isOverLower = units > referenceLimit;
@@ -24,7 +24,7 @@ export default function WeeklyMeter({ units, drinkName, region, compact = false 
     if (isOverUpper)
       return { text: `More than even the upper weekly limit in a single drink.`, style: 'red' };
     if (isOverLower && isIE)
-      return { text: `Over the female HSE weekly limit — but still under the male limit (17).`, style: 'orange' };
+      return { text: `Over the female HSE weekly limit — but still under the male limit (${upperLimit}).`, style: 'orange' };
     if (isOverLower)
       return { text: `That's more than the entire weekly limit in a single drink.`, style: 'red' };
     if (pct >= 75)
@@ -44,37 +44,34 @@ export default function WeeklyMeter({ units, drinkName, region, compact = false 
   const msg = getMessage();
 
   const msgStyles = {
-    red: 'bg-red-500/15 border-red-500/30 text-red-300',
-    orange: 'bg-orange-500/15 border-orange-500/30 text-orange-300',
-    amber: 'bg-amber-500/15 border-amber-500/30 text-amber-300',
-    neutral: 'bg-white/5 border-white/10 text-white/50',
+    red:     'bg-red-50 border-red-200 text-red-700',
+    orange:  'bg-orange-50 border-orange-200 text-orange-700',
+    amber:   'bg-amber-50 border-amber-200 text-amber-700',
+    neutral: 'bg-slate-50 border-slate-200 text-slate-500',
   };
 
   if (compact) {
     return (
       <div className="space-y-1">
-        <div className="flex justify-between text-xs text-white/40">
+        <div className="flex justify-between text-xs text-slate-400">
           <span>{drinkName}</span>
-          <span>
-            {units.toFixed(2)} {region.unitLabel} · {isOverLower ? '100+' : Math.round(pct)}% of limit
-          </span>
+          <span>{units.toFixed(2)} {region.unitLabel} · {isOverLower ? '100+' : Math.round(pct)}% of limit</span>
         </div>
-        <div className="relative h-3 bg-white/10 rounded-full overflow-hidden">
+        <div className="relative h-3 bg-slate-200 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-all duration-500`}
             style={{ width: `${Math.max(pct, 1)}%` }}
           />
-          <div className="absolute right-0 top-0 bottom-0 w-px bg-white/30" />
-          {/* IE male limit marker */}
+          <div className="absolute right-0 top-0 bottom-0 w-px bg-slate-400/50" />
           {isIE && (
             <div
-              className="absolute top-0 bottom-0 w-px bg-blue-400/50"
+              className="absolute top-0 bottom-0 w-px bg-blue-400/60"
               style={{ left: `${Math.min((upperLimit / referenceLimit) * 100, 100)}%` }}
             />
           )}
         </div>
         {isIE && (
-          <div className="flex justify-between text-xs text-white/25">
+          <div className="flex justify-between text-xs text-slate-300">
             <span>Women's limit: {referenceLimit}</span>
             <span>Men's limit: {upperLimit}</span>
           </div>
@@ -84,47 +81,44 @@ export default function WeeklyMeter({ units, drinkName, region, compact = false 
   }
 
   return (
-    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
+    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-5 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-1">
-        <h2 className="text-white/50 text-xs font-semibold uppercase tracking-widest">
+        <h2 className="text-slate-400 text-xs font-semibold uppercase tracking-widest">
           {region.flag} Weekly Limit Meter
         </h2>
-        <span className="text-white/30 text-xs">{region.weeklyLimitNote}</span>
+        <span className="text-slate-400 text-xs">{region.weeklyLimitNote}</span>
       </div>
 
       {/* Progress bar */}
       <div className="space-y-1.5">
-        <div className="flex justify-between text-xs text-white/30">
+        <div className="flex justify-between text-xs text-slate-400">
           <span>0</span>
-          <span className="font-semibold text-white/50">
+          <span className="font-semibold text-slate-500">
             ↑ {referenceLimit} {region.unitLabel}{isIE ? ' (women)' : ''} weekly limit
           </span>
         </div>
-        <div className="relative h-7 bg-white/10 rounded-full overflow-hidden">
+        <div className="relative h-7 bg-slate-200 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-all duration-500 ease-out`}
             style={{ width: `${Math.max(pct, 1.5)}%` }}
           />
-          {/* Lower limit dashed marker (right edge = 100%) */}
-          <div className="absolute right-0 top-0 bottom-0 border-r-2 border-dashed border-white/40" />
-          {/* IE: male limit marker inside bar (at upperLimit/referenceLimit × 100 of bar width, capped at edge) */}
+          <div className="absolute right-0 top-0 bottom-0 border-r-2 border-dashed border-slate-400/60" />
           {isIE && upperLimit > referenceLimit && (
             <div
-              className="absolute top-0 bottom-0 w-0.5 bg-blue-400/60"
+              className="absolute top-0 bottom-0 w-0.5 bg-blue-400/50"
               style={{ left: `${Math.min((upperLimit / (referenceLimit * 1.5)) * 100, 97)}%` }}
             />
           )}
-          {/* Value label */}
           {pct > 20 && (
             <div className="absolute inset-0 flex items-center pl-4">
-              <span className="text-white text-sm font-bold">
+              <span className="text-white text-sm font-bold drop-shadow">
                 {units.toFixed(2)} {region.unitLabel}
               </span>
             </div>
           )}
         </div>
         {pct <= 20 && (
-          <div className="text-white/60 text-sm font-bold font-mono pl-1">
+          <div className="text-slate-600 text-sm font-bold font-mono pl-1">
             {units.toFixed(2)} {region.unitLabel}
           </div>
         )}
@@ -150,18 +144,16 @@ export default function WeeklyMeter({ units, drinkName, region, compact = false 
         />
       </div>
 
-      {/* Contextual message */}
       {msg && (
         <div className={`rounded-xl border px-4 py-3 text-sm ${msgStyles[msg.style]}`}>
           {msg.text}
         </div>
       )}
 
-      {/* Drinks-to-limit footnote */}
       {units > 0 && !isOverLower && drinksToLimit && (
-        <p className="text-center text-white/30 text-xs">
+        <p className="text-center text-slate-400 text-xs">
           Weekly limit reached after{' '}
-          <span className="text-white/60 font-semibold">{drinksToLimit.toFixed(1)}</span> of these
+          <span className="text-slate-600 font-semibold">{drinksToLimit.toFixed(1)}</span> of these
         </p>
       )}
     </div>
@@ -170,16 +162,16 @@ export default function WeeklyMeter({ units, drinkName, region, compact = false 
 
 function StatBox({ label, value, unit, highlight, danger }) {
   return (
-    <div className="bg-black/20 rounded-xl p-2.5 text-center">
+    <div className="bg-slate-50 border border-slate-100 rounded-xl p-2.5 text-center">
       <div
         className={`text-lg font-black leading-tight ${
-          danger ? 'text-red-400' : highlight ? 'text-amber-400' : 'text-white'
+          danger ? 'text-red-500' : highlight ? 'text-amber-500' : 'text-slate-800'
         }`}
       >
         {value}
-        <span className="text-xs font-normal text-white/40 ml-0.5">{unit}</span>
+        <span className="text-xs font-normal text-slate-400 ml-0.5">{unit}</span>
       </div>
-      <div className="text-white/30 text-xs mt-0.5 leading-tight">{label}</div>
+      <div className="text-slate-400 text-xs mt-0.5 leading-tight">{label}</div>
     </div>
   );
 }

@@ -11,6 +11,21 @@
  *        Weekly guideline: 11 for women · 17 for men
  */
 export const regions = {
+  ie: {
+    id: 'ie',
+    flag: '🇮🇪',
+    name: 'Ireland',
+    unitLabel: 'standard drinks',
+    unitLabelSingular: 'standard drink',
+    weeklyLimit: 11,
+    weeklyLimitFemale: 11,
+    weeklyLimitMale: 17,
+    weeklyLimitNote: 'HSE guideline — 11 standard drinks/week (women) · 17 (men)',
+    showGenderSplit: true,
+    multiplier: 0.789,
+    formulaMultiplierLabel: '× 0.789',
+    calc: (abv, volume) => parseFloat(((abv * volume * 0.789) / 1000).toFixed(2)),
+  },
   uk: {
     id: 'uk',
     flag: '🇬🇧',
@@ -26,20 +41,5 @@ export const regions = {
     multiplier: 1,
     formulaMultiplierLabel: null,
     calc: (abv, volume) => parseFloat(((abv * volume) / 1000).toFixed(2)),
-  },
-  ie: {
-    id: 'ie',
-    flag: '🇮🇪',
-    name: 'Ireland',
-    unitLabel: 'standard drinks',
-    unitLabelSingular: 'standard drink',
-    weeklyLimit: 11,          // women (lower / more conservative)
-    weeklyLimitFemale: 11,
-    weeklyLimitMale: 17,
-    weeklyLimitNote: 'HSE guideline — 11 standard drinks/week (women) · 17 (men)',
-    showGenderSplit: true,
-    multiplier: 0.789,
-    formulaMultiplierLabel: '× 0.789',  // density of ethanol (g/ml)
-    calc: (abv, volume) => parseFloat(((abv * volume * 0.789) / 1000).toFixed(2)),
   },
 };
